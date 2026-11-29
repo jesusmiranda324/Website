@@ -64,9 +64,41 @@ function App() {
         setTimerStartSignal(0);
     }
 
+    //Calculation for a team's remaining budget
+    function getRemainingBudget(teamIndex) {
+        const startingBudget = Number(settings.teams[teamIndex].startingBudget);
+        let totalSpent = 0;
+
+        for (const round of teamPicks) {
+            const player = round[teamIndex];
+
+            if (player !==null) {
+                totalSpent += Number(player.salary)
+            }
+        }
+        return startingBudget - totalSpent;
+    }
+
     // Select a player and automatically move to the next empty input.
     function selectPlayer(roundIndex, teamIndex, player) {
         if (!player) return;
+
+        //Checks a teams budget to see if they can afford the player, and checks if the player has already been drafted
+        const playerSalary = Number(player.salary);
+        const remainingBudget = getRemainingBudget(teamIndex);
+        
+        if(
+            player.salary == null || 
+            String(player.salary).trim() === "" ||
+            !Number.isFinite(playerSalary) ||
+            playerSalary < 0
+        ) {
+            return "Invalid player salary.";
+        }
+
+        if (playerSalary > remainingBudget) {
+            return "Insufficient funds. Choose another player.";
+        }
 
         //Checks if the player has been drafted already
         for (const round of teamPicks) {
@@ -274,7 +306,7 @@ function App() {
                                     <div>{team.name}</div>
 
                                     <BudgetDisplay
-                                        budget={team.startingBudget}
+                                        budget={getRemainingBudget(teamIndex)}
                                     />
                                 </th>
                             ))}
