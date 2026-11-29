@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Timer from "./Timer";
 import Spotify from "./Spotify.jsx";
 import ExcelUpload from "./ExcelUpload";
@@ -43,6 +43,11 @@ function App() {
     const [focusSignal, setFocusSignal] = useState(0);
 
     const [autoStartTimer, setAutoStartTimer] = useState(true);
+
+    useEffect(() => {
+    console.log("ACTUAL DRAFT HISTORY:", draftHistory);
+    console.log("HISTORY COUNT:", draftHistory.length);
+}, [draftHistory]);
     
 
     // Start a new draft using the setup screen settings.
@@ -81,11 +86,16 @@ function App() {
 
         updatedPicks[roundIndex][teamIndex] = player;
 
+        //Changed to remeber Previous draft table, round, and team
         setDraftHistory((history) => [
-            ...history,
-            teamPicks.map((round) => [...round])
-        ]);
-
+    ...history,
+    {
+        previousPicks: teamPicks.map((round) => [...round]),
+        roundIndex,
+        teamIndex
+    }
+]);
+    
         setTeamPicks(updatedPicks);
 
         // Stop the timer after a successful player selection.
@@ -106,23 +116,29 @@ function App() {
         }
     }
     // Undo the most recent player selection.
-    function undoDraft() {
-        if (draftHistory.length === 0) return;
+function undoDraft() {
+    if (draftHistory.length === 0) return;
 
-        const previousPicks =
-            draftHistory[draftHistory.length - 1];
+    const lastAction = draftHistory[draftHistory.length - 1];
 
-        setTeamPicks(previousPicks);
+    setTeamPicks(lastAction.previousPicks);
 
-        setDraftHistory((history) =>
-            history.slice(0, -1)
-        );
+    setDraftHistory((history) =>
+        history.slice(0, -1)
+    );
 
-        //Finds the previous input in the snake draft, highlights it, and puts the cursor there
-        const nextIndex = findNextSnakePick(previousPicks);
-        setCurrentInputIndex(nextIndex);
-        setFocusSignal((current) => current + 1);
-    }
+    // Return to the exact input where the player was selected.
+    const previousIndex =
+        lastAction.roundIndex * settings.teams.length +
+        lastAction.teamIndex;
+
+    setCurrentInputIndex(previousIndex);
+    setFocusSignal((current) => current + 1);
+
+    // Stop and reset the timer.
+    setTimerStopSignal((current) => current + 1);
+    setTimerResetSignal((current) => current + 1);
+}
 
     // Return to the setup screen.
     function returnToSetup() {

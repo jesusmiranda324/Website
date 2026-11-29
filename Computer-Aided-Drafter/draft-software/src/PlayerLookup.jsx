@@ -61,9 +61,9 @@ function PlayerLookup({ player, onPlayerSelect, focusSignal }) {
                     placeholder="Search player ID..."
                     value={playerId}
                     onChange={(e) => setPlayerId(e.target.value)}
-                    onBlur={searchPlayer}
                     onKeyDown={(e) => {
                         if (e.key === "Enter") {
+                           e.preventDefault();
                             searchPlayer();
                         }
                     }}
