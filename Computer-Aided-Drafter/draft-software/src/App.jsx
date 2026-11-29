@@ -7,7 +7,7 @@ import PlayerLookup from "./PlayerLookup";
 import BudgetDisplay from "./BudgetDisplay.jsx";
 import SetupScreen from "./SetupScreen.jsx";
 
-//Code to do snake draft order, if an odd round it goes left to right, if an even round it goes right to left
+// Code to do snake draft order, if an odd round it goes left to right, if an even round it goes right to left
 function findNextSnakePick(picks) {
     for (let round = 0; round < picks.length; round++) {
         const teamCount = picks[round].length;
@@ -38,17 +38,23 @@ function App() {
     const [timerStopSignal, setTimerStopSignal] = useState(0);
     const [timerStartSignal, setTimerStartSignal] = useState(0);
     const [timerResetSignal, setTimerResetSignal] = useState(0);
-    
+
     const [currentInputIndex, setCurrentInputIndex] = useState(0);
     const [focusSignal, setFocusSignal] = useState(0);
 
     const [autoStartTimer, setAutoStartTimer] = useState(true);
 
+    // Money adjustment state
+    const [teamMoneyAdjustments, setTeamMoneyAdjustments] = useState([]);
+    const [moneyAmount, setMoneyAmount] = useState("");
+
+    // Controls which team's money controls are visible
+    const [activeBudgetTeam, setActiveBudgetTeam] = useState(null);
+
     useEffect(() => {
-    console.log("ACTUAL DRAFT HISTORY:", draftHistory);
-    console.log("HISTORY COUNT:", draftHistory.length);
-}, [draftHistory]);
-    
+        console.log("ACTUAL DRAFT HISTORY:", draftHistory);
+        console.log("HISTORY COUNT:", draftHistory.length);
+    }, [draftHistory]);
 
     // Start a new draft using the setup screen settings.
     function startDraft(newSettings) {
@@ -62,6 +68,11 @@ function App() {
         setTeamPicks(emptyPicks);
         setDraftHistory([]);
 
+        // Reset money adjustments for a new draft.
+        setTeamMoneyAdjustments([]);
+        setMoneyAmount("");
+        setActiveBudgetTeam(null);
+
         setCurrentInputIndex(0);
         setFocusSignal((current) => current + 1);
 
@@ -69,31 +80,65 @@ function App() {
         setTimerStartSignal(0);
     }
 
-    //Calculation for a team's remaining budget
+    // Calculation for a team's remaining budget.
     function getRemainingBudget(teamIndex) {
-        const startingBudget = Number(settings.teams[teamIndex].startingBudget);
+        const startingBudget = Number(
+            settings.teams[teamIndex].startingBudget
+        );
+
         let totalSpent = 0;
 
         for (const round of teamPicks) {
             const player = round[teamIndex];
 
-            if (player !==null) {
-                totalSpent += Number(player.salary)
+            if (player !== null) {
+                totalSpent += Number(player.salary);
             }
         }
-        return startingBudget - totalSpent;
+
+        return (
+            startingBudget -
+            totalSpent +
+            (teamMoneyAdjustments[teamIndex] || 0)
+        );
+    }
+
+    // Add money to a team's currently displayed budget.
+    function addMoneyToTeam(teamIndex) {
+        const amount = Number(moneyAmount);
+
+        if (
+            moneyAmount.trim() === "" ||
+            !Number.isFinite(amount) ||
+            amount <= 0
+        ) {
+            return;
+        }
+
+        setTeamMoneyAdjustments((previous) => {
+            const updated = [...previous];
+
+            updated[teamIndex] =
+                (updated[teamIndex] || 0) + amount;
+
+            return updated;
+        });
+
+        // Clear the amount and hide BOTH the input and button.
+        setMoneyAmount("");
+        setActiveBudgetTeam(null);
     }
 
     // Select a player and automatically move to the next empty input.
     function selectPlayer(roundIndex, teamIndex, player) {
         if (!player) return;
 
-        //Checks a teams budget to see if they can afford the player, and checks if the player has already been drafted
+        // Checks a team's budget to see if they can afford the player.
         const playerSalary = Number(player.salary);
         const remainingBudget = getRemainingBudget(teamIndex);
-        
-        if(
-            player.salary == null || 
+
+        if (
+            player.salary == null ||
             String(player.salary).trim() === "" ||
             !Number.isFinite(playerSalary) ||
             playerSalary < 0
@@ -105,36 +150,34 @@ function App() {
             return "Insufficient funds. Choose another player.";
         }
 
-        //Checks if the player has been drafted already
+        // Checks if the player has already been drafted.
         for (const round of teamPicks) {
             for (const pick of round) {
                 if (pick && pick.player_id === player.player_id) {
                     return "This player has already been drafted.";
                 }
-            }   
-        }   
+            }
+        }
 
         const updatedPicks = teamPicks.map((round) => [...round]);
-
         updatedPicks[roundIndex][teamIndex] = player;
 
-        //Changed to remeber Previous draft table, round, and team
+        // Remember previous draft table, round, and team.
         setDraftHistory((history) => [
-    ...history,
-    {
-        previousPicks: teamPicks.map((round) => [...round]),
-        roundIndex,
-        teamIndex
-    }
-]);
-    
+            ...history,
+            {
+                previousPicks: teamPicks.map((round) => [...round]),
+                roundIndex,
+                teamIndex
+            }
+        ]);
+
         setTeamPicks(updatedPicks);
 
         // Stop the timer after a successful player selection.
         setTimerStopSignal((current) => current + 1);
 
-
-        //Finds the next empty input in the snake draft, highlights it, and puts the cursor there
+        // Find the next empty input in the snake draft.
         const nextIndex = findNextSnakePick(updatedPicks);
         setCurrentInputIndex(nextIndex);
 
@@ -147,36 +190,40 @@ function App() {
             }
         }
     }
+
     // Undo the most recent player selection.
-function undoDraft() {
-    if (draftHistory.length === 0) return;
+    function undoDraft() {
+        if (draftHistory.length === 0) return;
 
-    const lastAction = draftHistory[draftHistory.length - 1];
+        const lastAction = draftHistory[draftHistory.length - 1];
 
-    setTeamPicks(lastAction.previousPicks);
+        setTeamPicks(lastAction.previousPicks);
 
-    setDraftHistory((history) =>
-        history.slice(0, -1)
-    );
+        setDraftHistory((history) =>
+            history.slice(0, -1)
+        );
 
-    // Return to the exact input where the player was selected.
-    const previousIndex =
-        lastAction.roundIndex * settings.teams.length +
-        lastAction.teamIndex;
+        // Return to the exact input where the player was selected.
+        const previousIndex =
+            lastAction.roundIndex * settings.teams.length +
+            lastAction.teamIndex;
 
-    setCurrentInputIndex(previousIndex);
-    setFocusSignal((current) => current + 1);
+        setCurrentInputIndex(previousIndex);
+        setFocusSignal((current) => current + 1);
 
-    // Stop and reset the timer.
-    setTimerStopSignal((current) => current + 1);
-    setTimerResetSignal((current) => current + 1);
-}
+        // Stop and reset the timer.
+        setTimerStopSignal((current) => current + 1);
+        setTimerResetSignal((current) => current + 1);
+    }
 
     // Return to the setup screen.
     function returnToSetup() {
         setSettings(null);
         setTeamPicks([]);
         setDraftHistory([]);
+        setTeamMoneyAdjustments([]);
+        setMoneyAmount("");
+        setActiveBudgetTeam(null);
 
         setCurrentInputIndex(0);
         setFocusSignal(0);
@@ -233,14 +280,17 @@ function undoDraft() {
                             flexWrap: "wrap"
                         }}
                     >
-                      <label className="timer-setting">
-                        <input
-                            type="checkbox"
-                            checked={autoStartTimer}
-                            onChange={(e) => setAutoStartTimer(e.target.checked)}
-                        />
+                        <label className="timer-setting">
+                            <input
+                                type="checkbox"
+                                checked={autoStartTimer}
+                                onChange={(e) =>
+                                    setAutoStartTimer(e.target.checked)
+                                }
+                            />
                             Auto-start timer
                         </label>
+
                         <button
                             onClick={undoDraft}
                             disabled={draftHistory.length === 0}
@@ -251,10 +301,11 @@ function undoDraft() {
                         <button onClick={returnToSetup}>
                             Return to Set Up
                         </button>
-
+                                {/*
                         <div id="spotify">
                             <Spotify />
                         </div>
+                        */}
                     </div>
                 </div>
 
@@ -319,11 +370,62 @@ function undoDraft() {
 
                             {settings.teams.map((team, teamIndex) => (
                                 <th key={team.id || teamIndex}>
-                                    <div>{team.name}</div>
+                                    {/* Clickable team name */}
+                                    <div
+                                        onClick={() => {
+                                            if (activeBudgetTeam === teamIndex) {
+                                                setActiveBudgetTeam(null);
+                                            } else {
+                                                setActiveBudgetTeam(teamIndex);
+                                            }
+
+                                            setMoneyAmount("");
+                                        }}
+                                        style={{
+                                            cursor: "pointer",
+                                            fontWeight: "bold"
+                                        }}
+                                    >
+                                        {team.name}
+                                    </div>
 
                                     <BudgetDisplay
                                         budget={getRemainingBudget(teamIndex)}
                                     />
+
+                                    {/* Both controls appear together and disappear together */}
+                                    {activeBudgetTeam === teamIndex && (
+                                        <div style={{ marginTop: "8px" }}>
+                                            <input
+                                                type="number"
+                                                min="0.01"
+                                                step="any"
+                                                placeholder="Amount to add"
+                                                value={moneyAmount}
+                                                onChange={(e) =>
+                                                    setMoneyAmount(e.target.value)
+                                                }
+                                                style={{
+                                                    width: "120px",
+                                                    padding: "6px"
+                                                }}
+                                            />
+
+                                            <button
+                                                onClick={() =>
+                                                    addMoneyToTeam(teamIndex)
+                                                }
+                                                disabled={
+                                                    moneyAmount.trim() === "" ||
+                                                    !Number.isFinite(Number(moneyAmount)) ||
+                                                    Number(moneyAmount) <= 0
+                                                }
+                                                style={{ marginLeft: "5px" }}
+                                            >
+                                                Add Money
+                                            </button>
+                                        </div>
+                                    )}
                                 </th>
                             ))}
                         </tr>
@@ -344,18 +446,23 @@ function undoDraft() {
 
                                     return (
                                         <td
-                                            key={settings.teams[teamIndex].id || teamIndex}
-                                            className={isCurrentInput ? "active-pick" : ""}
+                                            key={
+                                                settings.teams[teamIndex].id ||
+                                                teamIndex
+                                            }
+                                            className={
+                                                isCurrentInput
+                                                    ? "active-pick"
+                                                    : ""
+                                            }
                                         >
                                             <PlayerLookup
                                                 player={player}
-
                                                 focusSignal={
                                                     isCurrentInput
                                                         ? focusSignal
                                                         : 0
                                                 }
-
                                                 onPlayerSelect={(selectedPlayer) =>
                                                     selectPlayer(
                                                         roundIndex,
