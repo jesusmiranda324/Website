@@ -91,7 +91,7 @@ function Timer({
     const milliseconds = Math.floor((time % 1000) / 10);
 
     return (
-        <div className="top">
+        <div className="time-wrapper">
             <div id="timer">
                 <h1 id="time">
                     {minutes}:{String(seconds).padStart(2, "0")}:
