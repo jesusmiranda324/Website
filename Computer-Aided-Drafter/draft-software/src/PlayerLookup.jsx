@@ -1,15 +1,6 @@
 
 import { useState, useEffect, useRef } from "react";
 
-/* TEMPORARY DATA FOR BUDGET TESTING (REMOVE)
-const testPlayers = [
-    { player_id: "101", name: "Test Player A", salary: 20000000 },
-    { player_id: "102", name: "Test Player B", salary: 35000000 },
-    { player_id: "103", name: "Test Player C", salary: 200000000 },
-    { player_id: "104", name: "Test Player D", salary: -5000000 },
-    { player_id: "105", name: "Test Player E", salary: null },
-    { player_id: "106", name: "Test Player F", salary: 150000000 }
-]; */
 
 function PlayerLookup({ player, onPlayerSelect, focusSignal }) {
     const [playerId, setPlayerId] = useState("");
@@ -52,11 +43,6 @@ function PlayerLookup({ player, onPlayerSelect, focusSignal }) {
             }
 
             const data = await response.json();
-
-            /* TEMPORARY (REMOVE): Mocking the fetch call for testing purposes 
-            const data = testPlayers.filter(
-                (player) => player.player_id === playerId.trim()
-            ); */
 
             if (data.length > 0) {
                 //Changes the code to display the error message in app.jsx (otherwise it refreshes and shows blank)
