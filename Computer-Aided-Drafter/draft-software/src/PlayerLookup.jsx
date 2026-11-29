@@ -37,8 +37,9 @@ function PlayerLookup({ player, onPlayerSelect, focusSignal }) {
             const data = await response.json();
 
             if (data.length > 0) {
-                onPlayerSelect(data[0]);
-                setError("");
+                //Changes the code to display the error message in app.jsx (otherwise it refreshes and shows blank)
+                const message = onPlayerSelect(data[0]);
+                setError(message || "");
             } else {
                 onPlayerSelect(null);
                 setError("Player not found.");

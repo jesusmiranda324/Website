@@ -7,6 +7,29 @@ import PlayerLookup from "./PlayerLookup";
 import BudgetDisplay from "./BudgetDisplay.jsx";
 import SetupScreen from "./SetupScreen.jsx";
 
+//Code to do snake draft order, if an odd round it goes left to right, if an even round it goes right to left
+function findNextSnakePick(picks) {
+    for (let round = 0; round < picks.length; round++) {
+        const teamCount = picks[round].length;
+
+        if (round % 2 === 0) {
+            for (let team = 0; team < teamCount; team++) {
+                if (picks[round][team] === null) {
+                    return round * teamCount + team;
+                }
+            }
+        } else {
+            for (let team = teamCount - 1; team >= 0; team--) {
+                if (picks[round][team] === null) {
+                    return round * teamCount + team;
+                }
+            }
+        }
+    }
+
+    return -1; // The draft is full.
+}
+
 function App() {
     const [settings, setSettings] = useState(null);
     const [draftHistory, setDraftHistory] = useState([]);
@@ -45,6 +68,15 @@ function App() {
     function selectPlayer(roundIndex, teamIndex, player) {
         if (!player) return;
 
+        //Checks if the player has been drafted already
+        for (const round of teamPicks) {
+            for (const pick of round) {
+                if (pick && pick.player_id === player.player_id) {
+                    return "This player has already been drafted.";
+                }
+            }   
+        }   
+
         const updatedPicks = teamPicks.map((round) => [...round]);
 
         updatedPicks[roundIndex][teamIndex] = player;
@@ -59,35 +91,20 @@ function App() {
         // Stop the timer after a successful player selection.
         setTimerStopSignal((current) => current + 1);
 
-        const totalInputs = settings.rounds * settings.teams.length;
 
-        const selectedIndex =
-            roundIndex * settings.teams.length + teamIndex;
+        //Finds the next empty input in the snake draft, highlights it, and puts the cursor there
+        const nextIndex = findNextSnakePick(updatedPicks);
+        setCurrentInputIndex(nextIndex);
 
-        // Find the next empty player input.
-        for (let i = selectedIndex + 1; i < totalInputs; i++) {
-            const nextRoundIndex = Math.floor(
-                i / settings.teams.length
-            );
+        if (nextIndex !== -1) {
+            setFocusSignal((current) => current + 1);
+            setTimerResetSignal((current) => current + 1);
 
-            const nextTeamIndex = i % settings.teams.length;
-
-            if (!updatedPicks[nextRoundIndex][nextTeamIndex]) {
-                setCurrentInputIndex(i);
-                setFocusSignal((current) => current + 1);
-
-                // Reset the timer for the next selection.
-                setTimerResetSignal((current) => current + 1);
-                // Start the timer for the next selection if enabled.
-                if (autoStartTimer) {
-                  setTimerStartSignal((current) => current + 1);
-                }
-
-return;
+            if (autoStartTimer) {
+                setTimerStartSignal((current) => current + 1);
             }
         }
     }
-
     // Undo the most recent player selection.
     function undoDraft() {
         if (draftHistory.length === 0) return;
@@ -101,23 +118,10 @@ return;
             history.slice(0, -1)
         );
 
-        // Highlight and focus the first empty input.
-        const firstEmptyIndex = previousPicks.findIndex(
-            (round) => round.some((player) => !player)
-        );
-
-        if (firstEmptyIndex !== -1) {
-            const roundIndex = firstEmptyIndex;
-            const teamIndex = previousPicks[roundIndex].findIndex(
-                (player) => !player
-            );
-
-            const absoluteIndex =
-                roundIndex * settings.teams.length + teamIndex;
-
-            setCurrentInputIndex(absoluteIndex);
-            setFocusSignal((current) => current + 1);
-        }
+        //Finds the previous input in the snake draft, highlights it, and puts the cursor there
+        const nextIndex = findNextSnakePick(previousPicks);
+        setCurrentInputIndex(nextIndex);
+        setFocusSignal((current) => current + 1);
     }
 
     // Return to the setup screen.
@@ -214,7 +218,7 @@ return;
                     }}
                 >
                     <h1 style={{ margin: "0 0 5px 0" }}>
-                        DraftBoss!
+                        CAD! (Computer-Aided Drafting!)
                     </h1>
 
                     <h3
@@ -224,7 +228,7 @@ return;
                             fontWeight: "normal"
                         }}
                     >
-                        Fantasy Basketball Drafter
+                        The Ultimate Computer-Aided Drafting Tool
                     </h3>
                 </div>
             </div>
