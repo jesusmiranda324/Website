@@ -110,7 +110,7 @@ function App() {
         if (
             moneyAmount.trim() === "" ||
             !Number.isFinite(amount) ||
-            amount <= 0
+            amount == 0
         ) {
             return;
         }
@@ -418,7 +418,7 @@ function App() {
                                                 disabled={
                                                     moneyAmount.trim() === "" ||
                                                     !Number.isFinite(Number(moneyAmount)) ||
-                                                    Number(moneyAmount) <= 0
+                                                    Number(moneyAmount) == 0
                                                 }
                                                 style={{ marginLeft: "5px" }}
                                             >
