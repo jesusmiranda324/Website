@@ -6,6 +6,7 @@ import ExcelUpload from "./ExcelUpload";
 import PlayerLookup from "./PlayerLookup";
 import BudgetDisplay from "./BudgetDisplay.jsx";
 import SetupScreen from "./SetupScreen.jsx";
+import { getRemainingBudget as calculateRemainingBudget } from "./budgetUtils.js";
 
 //Code to do snake draft order, if an odd round it goes left to right, if an even round it goes right to left
 function findNextSnakePick(picks) {
@@ -71,17 +72,7 @@ function App() {
 
     //Calculation for a team's remaining budget
     function getRemainingBudget(teamIndex) {
-        const startingBudget = Number(settings.teams[teamIndex].startingBudget);
-        let totalSpent = 0;
-
-        for (const round of teamPicks) {
-            const player = round[teamIndex];
-
-            if (player !==null) {
-                totalSpent += Number(player.salary)
-            }
-        }
-        return startingBudget - totalSpent;
+        return calculateRemainingBudget(teamIndex, settings, teamPicks);
     }
 
     // Select a player and automatically move to the next empty input.
