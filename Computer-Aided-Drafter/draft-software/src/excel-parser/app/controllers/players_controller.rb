@@ -9,20 +9,20 @@ class PlayersController < ApplicationController
   @players = search.present? ? Player.where(player_id: search) : Player.all
 end
 
-  # GET /players/1 or /players/1.json
+  #displays the details of the player made by set_player
   def show
   end
 
-  # GET /players/new
+  #displays the new player form
   def new
     @player = Player.new
   end
 
-  # GET /players/1/edit
+  #displays the edit form for the player made by set_player
   def edit
   end
 
-  # POST /players or /players.json
+  #attempts to create a new player with the given parameters
   def create
     @player = Player.new(player_params)
 
@@ -37,7 +37,7 @@ end
     end
   end
 
-  # PATCH/PUT /players/1 or /players/1.json
+  #attempts to update the player made by set_player
   def update
     respond_to do |format|
       if @player.update(player_params)
@@ -50,7 +50,7 @@ end
     end
   end
 
-  # DELETE /players/1 or /players/1.json
+  #deletes the player made by set_player
   def destroy
     @player.destroy!
 
@@ -60,6 +60,7 @@ end
     end
   end
 
+#Checks that a file was actually uploaded
 def import
   file = params[:file]
   
@@ -88,6 +89,7 @@ begin
     end
   end
 
+  #either tells user how many rows are imported or if the import fails.
   render json: {
      message: "Imported #{count} player rows.",
      count: count
@@ -105,12 +107,12 @@ begin
 end
 
   private
-    # Use callbacks to share common setup or constraints between actions.
+    #Allows us to search for a player by their ID
     def set_player
       @player = Player.find(params.expect(:id))
     end
 
-    # Only allow a list of trusted parameters through.
+    #Makes sure that only ID, Name and Salary are assigned instead of other stats
     def player_params
       params.expect(player: [ :player_id, :name, :salary ])
     end
